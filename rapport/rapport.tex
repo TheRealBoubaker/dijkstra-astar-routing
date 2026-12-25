@@ -1,0 +1,557 @@
+% Rapport du mini-projet d'Algorithmique avancée - Sujet 1
+% Compilation : xelatex rapport.tex (deux fois, pour la table des matières)
+\documentclass[11pt,a4paper,openany]{report}
+
+% ---------- Langue et polices ----------
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{french}
+\setmainfont{TeX Gyre Termes}
+\usepackage{amsmath,amssymb}
+
+% ---------- Mise en page ----------
+\usepackage[a4paper,top=2.3cm,bottom=2.3cm,left=2.2cm,right=2.2cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.03}
+\setlength{\parindent}{1.5em}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\setlist[itemize]{label=\textbullet, leftmargin=1.6em, itemsep=2pt}
+\usepackage{caption}
+\captionsetup{labelfont=bf, labelsep=period, font=small}
+\captionsetup[table]{position=top}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{bleuenis}{RGB}{0,150,200}
+\definecolor{fondbleu}{RGB}{238,244,252}
+\definecolor{cadrebleu}{RGB}{60,110,190}
+
+% Titres de chapitres comme dans le rapport type : "CHAPITRE 1" puis le titre, centrés
+\titleformat{\chapter}[display]
+  {\centering\bfseries}
+  {\large\MakeUppercase{\chaptertitlename}\ \thechapter}
+  {6pt}
+  {\LARGE}
+\titlespacing*{\chapter}{0pt}{0pt}{14pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+% En-têtes : un filet en haut ; "CHAPITRE x. TITRE" à gauche et numéro à droite
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\leftmark}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\chaptermark}[1]{\markboth{\MakeUppercase{\chaptername\ \thechapter. #1}}{}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0.5pt}}
+
+% Pseudo-code en français
+\floatname{algorithm}{Algorithme}
+\algrenewcommand\algorithmicwhile{\textbf{tant que}}
+\algrenewcommand\algorithmicdo{\textbf{faire}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{alors}}
+\algrenewcommand\algorithmicfor{\textbf{pour}}
+\algrenewcommand\algorithmicreturn{\textbf{renvoyer}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algnewcommand\Continuer{\textbf{continuer}}
+\algnewcommand\Arreter{\textbf{arrêter}}
+\algrenewcommand\algorithmiccomment[1]{\hfill\(\triangleright\) \textit{#1}}
+
+\renewcommand{\thetable}{\thechapter.\arabic{table}}
+\renewcommand{\tablename}{Tableau}
+\addto\captionsfrench{\renewcommand{\figurename}{Figure}\renewcommand{\tablename}{Tableau}}
+\renewcommand{\thefigure}{\thechapter.\arabic{figure}}
+\setcounter{secnumdepth}{3}
+
+% Encadré de la problématique
+\newtcolorbox{problematique}{colback=fondbleu, colframe=cadrebleu, boxrule=0.6pt,
+  arc=0pt, left=6pt, right=6pt, top=3pt, bottom=3pt, fontupper=\itshape\centering}
+
+\begin{document}
+
+% =====================================================================
+% PAGE DE GARDE
+% =====================================================================
+\begin{titlepage}
+\begin{flushright} A.U. : 2026--2027 \end{flushright}
+\vspace{1.2cm}
+\centering
+{\textsc{Université de Sousse}}\par
+\vspace{0.3cm}
+{\color{bleuenis}\rule{\linewidth}{0.8pt}}\par
+\vspace{0.3cm}
+{\textsc{École Nationale d'Ingénieurs de Sousse}}\par
+\vspace{0.4cm}
+\includegraphics[width=3.2cm]{logo_eniso.png}\par
+\vspace{0.8cm}
+{\Large\bfseries Mini-projet\par}
+\vspace{0.15cm}
+{\large Module : Algorithmique avancée\par}
+\vspace{0.15cm}
+{\Large\bfseries Mastère GT M1\par}
+\vspace{0.9cm}
+\rule{\linewidth}{0.6pt}\par
+\vspace{0.4cm}
+{\huge\bfseries Calcul d'itinéraires dans un réseau :\\[2pt] application au routage IP\par}
+\vspace{0.3cm}
+{\large\itshape Sujet 1 -- Dijkstra, A* et Dijkstra bidirectionnel\par}
+\vspace{0.4cm}
+\rule{\linewidth}{0.6pt}\par
+\vfill
+{\large Réalisé par :\par}
+{\LARGE\bfseries Anis Boubaker\par}
+\vspace{0.8cm}
+{\large Enseignante :\par}
+{\LARGE\bfseries Mme Rim Ayari\par}
+\vspace{1.5cm}
+\end{titlepage}
+
+% =====================================================================
+% TABLE DES MATIÈRES
+% =====================================================================
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% =====================================================================
+% INTRODUCTION
+% =====================================================================
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{INTRODUCTION GÉNÉRALE}{}
+
+Le sujet demande de trouver le plus court chemin entre deux points d'un réseau routier.
+J'ai choisi d'appliquer ce même problème à un domaine proche de ma formation :
+\textbf{le routage dans un réseau IP}. Dans un réseau d'opérateur, chaque routeur doit savoir par
+quel chemin envoyer les paquets. Le protocole OSPF (\textit{Open Shortest Path First}) fait
+exactement ce calcul : chaque routeur connaît la carte du réseau et lance l'algorithme de
+Dijkstra~\cite{ospf}.
+
+Le problème reste celui du sujet : un plus court chemin dans un graphe pondéré. Seule
+l'interprétation change : les villes deviennent des routeurs, les routes des liens fibre, et la
+longueur devient une latence ou un coût. Ce mini-projet traite donc la problématique suivante :
+
+\begin{problematique}
+Quel algorithme de plus court chemin choisir pour calculer une route dans un réseau IP,
+et le gain d'une méthode guidée dépend-il de la métrique de routage utilisée ?
+\end{problematique}
+
+Après la modélisation du problème (chapitre~1), le chapitre~2 présente la méthode de base, Dijkstra
+avec tas binaire, la méthode avancée, A*, et le bonus, Dijkstra bidirectionnel. Le chapitre~3 compare les trois algorithmes sur des réseaux de taille
+croissante. Tous les algorithmes, y compris le tas binaire, sont écrits à la main en Python, sans
+bibliothèque de graphes.
+
+% =====================================================================
+% CHAPITRE 1
+% =====================================================================
+\vspace{0.8cm}
+{\let\clearpage\relax \chapter{Modélisation du problème}}
+
+\section{Le graphe}
+Le réseau est un graphe non orienté pondéré $G = (V, E, w)$ :
+\begin{itemize}
+  \item $V$ : l'ensemble des \textbf{routeurs}, $n = |V|$, chacun avec une position GPS (latitude, longitude) ;
+  \item $E$ : l'ensemble des \textbf{liens fibre}, $m = |E|$ ;
+  \item $w(u,v) \ge 0$ : le \textbf{poids} d'un lien.
+\end{itemize}
+Pour une source $s$ et une cible $t$, on cherche un chemin $s = v_0, v_1, \dots, v_k = t$ qui
+minimise $\sum_i w(v_i, v_{i+1})$. On note $d(s,t)$ cette distance minimale.
+
+Le graphe est stocké en \textbf{listes d'adjacence} : pour chaque routeur, la liste de ses voisins
+avec le poids du lien. La mémoire est en $O(n+m)$, ce qui convient aux réseaux réels où chaque
+routeur n'a que quelques voisins ($m \approx 2n$ dans mes données).
+
+\section{Les deux métriques}
+Chaque lien a une longueur de fibre (en km) et un débit (en Gbit/s). On en tire deux poids
+(tableau~\ref{tab:metriques}) :
+\begin{itemize}
+  \item la \textbf{latence}, temps de propagation du signal. La lumière dans la fibre optique va à
+  environ $200\,000$~km/s, soit 200~km par milliseconde :
+  \begin{equation}
+    w_{\text{lat}}(u,v) = \frac{\text{longueur de fibre (km)}}{200\ \text{km/ms}} ;
+  \end{equation}
+  \item le \textbf{coût OSPF}, règle utilisée par OSPF~\cite{ospf} : un lien rapide coûte peu,
+  \begin{equation}
+    w_{\text{ospf}}(u,v) = \max\!\left(1,\ \text{arrondi}\!\left(\frac{400\ \text{Gbit/s}}{\text{débit}}\right)\right).
+  \end{equation}
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Les deux métriques de routage étudiées (synthèse de l'auteur).}
+\label{tab:metriques}
+\small
+\begin{tabular}{>{\raggedright}p{2.6cm} >{\raggedright}p{5.6cm} >{\raggedright\arraybackslash}p{6.2cm}}
+\toprule
+\textbf{Métrique} & \textbf{Dépend de} & \textbf{Exemples de valeurs} \\
+\midrule
+Latence (ms) & longueur de la fibre, donc de la géographie & Tunis--Marseille : environ 5 ms \\
+Coût OSPF & débit du lien seulement & 10, 40, 100, 400 Gbit/s $\to$ coût 40, 10, 4, 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La fibre ne suit jamais la ligne droite (routes, côtes, câbles sous-marins). Sa longueur est donc
+toujours plus grande que la distance à vol d'oiseau. Dans mes données, elle vaut la distance à vol
+d'oiseau multipliée par un \textbf{facteur de détour} compris entre 1,1 et 1,6. Cette propriété
+servira à prouver l'admissibilité de l'heuristique de A* (section~2.2).
+
+\section{Les jeux de tests}
+\begin{itemize}
+  \item \textbf{Réseau réel « Euro-Med »} : 34 villes (Tunis, Alger, Marseille, Paris, Francfort,
+  Stockholm, Istanbul\dots) et 54 liens. La topologie est inspirée du réseau de recherche européen
+  GÉANT~\cite{geant}, avec les vraies coordonnées GPS des villes. Il sert à la démonstration et aux tests.
+  \item \textbf{Réseaux synthétiques} de 250, 500, 1\,000, 2\,000, 4\,000, 8\,000 et 16\,000
+  routeurs. Les routeurs sont placés au hasard de l'Afrique du Nord à la Scandinavie. Chaque routeur
+  est relié au plus proche des routeurs déjà placés (le réseau est donc connexe) et à ses trois plus
+  proches voisins. On obtient $m \approx 2{,}1\,n$ liens, comme dans un réseau d'opérateur.
+\end{itemize}
+Tous les jeux de tests sont fournis en CSV (dossier \texttt{donnees/}) et peuvent être recréés à
+l'identique, car les graines aléatoires sont fixées.
+
+% =====================================================================
+% CHAPITRE 2
+% =====================================================================
+\vspace{1.2cm}
+{\let\clearpage\relax \chapter{Algorithmes étudiés}}
+\section{Méthode de base : Dijkstra avec tas binaire}
+
+\subsection{Principe}
+Dijkstra~\cite{cormen} fait grandir un ensemble de sommets « traités », dont la distance depuis
+$s$ est définitive. À chaque étape, il traite le sommet non traité de plus petite distance provisoire,
+puis il met à jour (« relâche ») ses voisins. Pour trouver vite ce minimum, on utilise une file de
+priorité : un \textbf{tas binaire}, stocké dans un tableau (les enfants de la case $i$ sont aux cases
+$2i+1$ et $2i+2$). Insérer et extraire le minimum coûtent $O(\log n)$.
+
+Mon tas n'a pas d'opération « diminuer la clé ». Quand la distance d'un sommet baisse, on
+l'insère une nouvelle fois ; l'ancienne copie est ignorée quand elle sort du tas. Comme on cherche
+un seul chemin $s \to t$, on \textbf{s'arrête dès que $t$ est traité}.
+
+\begin{algorithm}[H]
+\caption{Dijkstra avec tas binaire}
+\begin{algorithmic}[1]
+\State $dist[s] \gets 0$ ; \ $dist[v] \gets +\infty$ pour $v \ne s$ ; \ $traites \gets \emptyset$
+\State $tas \gets$ tas vide ; \ \textsc{Insérer}$(tas, 0, s)$
+\While{$tas$ non vide}
+  \State $(d, u) \gets$ \textsc{ExtraireMin}$(tas)$
+  \If{$u \in traites$} \Continuer \Comment{ancienne copie}
+  \EndIf
+  \State ajouter $u$ à $traites$
+  \If{$u = t$} \Arreter
+  \EndIf
+  \For{chaque voisin $v$ de $u$, de poids $w$}
+    \If{$d + w < dist[v]$}
+      \State $dist[v] \gets d + w$ ; \ $parent[v] \gets u$ ; \ \textsc{Insérer}$(tas, dist[v], v)$
+    \EndIf
+  \EndFor
+\EndWhile
+\State \Return $dist[t]$ et le chemin reconstruit avec $parent$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Correction}
+\textbf{Invariant :} quand un sommet $u$ sort du tas pour la première fois, $dist[u] = d(s,u)$.
+
+\textit{Preuve (par l'absurde).} Soit $u$ le premier sommet traité avec $dist[u] > d(s,u)$. Sur un
+plus court chemin de $s$ à $u$, soit $y$ le premier sommet non traité et $x$ son prédécesseur
+(traité, donc correct). Quand $x$ a été traité, le lien $(x,y)$ a été relâché, donc $dist[y] = d(s,y)$.
+Les poids étant positifs, $d(s,y) \le d(s,u) < dist[u]$ : $y$ a une clé plus petite que $u$ et aurait dû
+sortir du tas avant lui. Contradiction.
+
+Une latence et un coût OSPF ne sont jamais négatifs : l'algorithme est donc correct sur mes
+réseaux. Le chemin renvoyé est bon car $parent[v]$ est le sommet qui a donné la meilleure distance à $v$.
+
+\subsection{Complexité}
+\begin{itemize}
+  \item Chaque lien est relâché au plus deux fois (une fois dans chaque sens) : il y a au plus $O(m)$
+  insertions, et le tas contient au plus $O(m)$ éléments.
+  \item Une opération sur le tas coûte $O(\log m) = O(\log n)$, car $m \le n^2$.
+  \item \textbf{Temps :} $O((n+m)\log n)$, soit $O(n \log n)$ pour mes réseaux où $m \approx 2n$.
+  \item \textbf{Mémoire :} $O(n+m)$ pour le graphe, les tableaux $dist$, $parent$ et le tas.
+\end{itemize}
+Pour une cible tirée au hasard, son rang dans l'ordre de traitement est en moyenne au milieu : on
+s'attend à traiter environ $n/2$ sommets par requête.
+
+% =====================================================================
+% CHAPITRE 3
+% =====================================================================
+\section{Méthode avancée : A*}
+
+\subsection{Principe}
+A*~\cite{astar} est un Dijkstra « guidé ». La priorité d'un sommet $u$ n'est plus $g(u)$, la
+distance connue depuis $s$, mais
+\begin{equation}
+f(u) = g(u) + h(u),
+\end{equation}
+où $h(u)$ estime la distance restante de $u$ jusqu'à $t$. Les sommets qui s'éloignent de la cible
+ont un grand $h$ et sont traités plus tard, voire jamais. Le pseudo-code est celui de l'algorithme~1,
+avec deux changements : on insère $s$ avec la priorité $h(s)$, et chaque voisin $v$ avec la
+priorité $g(v) + h(v)$.
+
+\subsection{L'heuristique : la vitesse de la lumière}
+Pour la latence, on prend la latence d'un signal qui irait en ligne droite à la vitesse de la lumière
+dans la fibre :
+\begin{equation}
+h(u) = \frac{\mathrm{vol}(u,t)}{200\ \text{km/ms}},
+\end{equation}
+où $\mathrm{vol}(u,t)$ est la distance à vol d'oiseau, calculée avec la formule de Haversine
+(distance sur la sphère terrestre).
+
+\textbf{Admissibilité} ($h(u) \le d(u,t)$ pour tout $u$). Soit $u = v_0, \dots, v_k = t$ un plus court
+chemin. Pour chaque lien, la fibre est plus longue que la ligne droite :
+$w(v_i,v_{i+1}) \ge \mathrm{vol}(v_i,v_{i+1})/200$. En sommant, puis avec l'inégalité triangulaire :
+\begin{equation}
+d(u,t) = \sum_i w(v_i,v_{i+1}) \ \ge\ \frac{1}{200}\sum_i \mathrm{vol}(v_i,v_{i+1}) \ \ge\ \frac{\mathrm{vol}(u,t)}{200} = h(u).
+\end{equation}
+En clair : aucun signal ne peut aller de $u$ à $t$ plus vite que la lumière en ligne droite.
+
+\textbf{Cohérence} ($h(u) \le w(u,v) + h(v)$ pour chaque lien). Par l'inégalité triangulaire,
+$\mathrm{vol}(u,t) \le \mathrm{vol}(u,v) + \mathrm{vol}(v,t)$ ; en divisant par 200 et avec
+$\mathrm{vol}(u,v)/200 \le w(u,v)$, on obtient le résultat. Ces deux propriétés sont aussi
+\textbf{vérifiées par un test automatique} sur tous les sommets de trois réseaux.
+
+\textbf{Métrique OSPF.} Le coût OSPF dépend du débit et pas de la distance : il n'existe aucune
+borne géographique utile. On prend $h = 0$, toujours admissible ; A* devient alors exactement Dijkstra.
+
+\subsection{Correction}
+Avec une heuristique cohérente, A* revient à lancer Dijkstra sur les poids modifiés
+$w'(u,v) = w(u,v) - h(u) + h(v)$. La cohérence donne $w'(u,v) \ge 0$, donc Dijkstra est correct sur
+ces poids. Pour tout chemin de $s$ à $t$, la somme des $w'$ vaut la somme des $w$ moins $h(s)$ (car
+$h(t) = 0$) : les plus courts chemins sont les mêmes. Chaque sommet est donc traité une seule fois,
+et quand $t$ sort du tas, $g(t) = d(s,t)$.
+
+\subsection{Complexité}
+\begin{itemize}
+  \item \textbf{Pire cas :} celui de Dijkstra, $O((n+m)\log n)$ en temps et $O(n+m)$ en mémoire
+  (avec $h = 0$, A* fait exactement le même travail).
+  \item \textbf{En pratique :} A* ne traite que les sommets tels que $g(u) + h(u) \le d(s,t)$. Plus
+  $h$ est proche de la vraie distance, moins on explore. Chaque calcul de $h$ demande en revanche des
+  fonctions trigonométriques, ce qui rend une étape plus chère que dans Dijkstra.
+\end{itemize}
+
+% =====================================================================
+% CHAPITRE 4
+% =====================================================================
+\section{Bonus : Dijkstra bidirectionnel}
+
+\subsection{Principe}
+On lance deux Dijkstra en même temps~\cite{pohl} : un depuis $s$ (recherche avant) et un depuis
+$t$ (recherche arrière). Le réseau étant non orienté, la recherche arrière utilise les mêmes liens. À
+chaque étape, on avance la recherche dont le tas a le plus petit minimum. Quand une recherche
+atteint un sommet $v$ déjà atteint par l'autre, on obtient un chemin complet de longueur
+$dist_{\text{av}}[v] + dist_{\text{ar}}[v]$ ; on garde le meilleur, noté $\mu$.
+
+\begin{algorithm}[H]
+\caption{Dijkstra bidirectionnel}
+\begin{algorithmic}[1]
+\State lancer une recherche avant depuis $s$ et une recherche arrière depuis $t$ ; \ $\mu \gets +\infty$
+\While{les deux tas sont non vides}
+  \If{$\min(tas_{\text{av}}) + \min(tas_{\text{ar}}) \ge \mu$} \Arreter \Comment{condition d'arrêt}
+  \EndIf
+  \State choisir le côté dont le tas a le plus petit minimum ; extraire $u$ de ce côté
+  \If{$u$ est déjà traité de ce côté} \Continuer
+  \EndIf
+  \For{chaque voisin $v$ de $u$, de poids $w$}
+    \State relâcher $(u,v)$ de ce côté
+    \If{$v$ a été atteint par l'autre côté}
+      \State $\mu \gets \min(\mu,\ dist_{\text{ce côté}}[v] + dist_{\text{autre côté}}[v])$
+    \EndIf
+  \EndFor
+\EndWhile
+\State \Return $\mu$ et le chemin $s \to$ point de rencontre $\to t$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Correction}
+$\mu$ est toujours la longueur d'un vrai chemin, donc $\mu \ge d(s,t)$. Il reste à montrer qu'à l'arrêt
+$\mu \le d(s,t)$. Soit $P$ un plus court chemin, de longueur $L$. Un sommet $z$ non traité par la
+recherche avant vérifie $d(s,z) \ge \min(tas_{\text{av}})$ (de même pour la recherche arrière).
+\begin{itemize}
+  \item \textit{Cas 1 :} un sommet $z$ de $P$ n'est traité par aucune recherche. Alors
+  $L = d(s,z) + d(z,t) \ge \min(tas_{\text{av}}) + \min(tas_{\text{ar}}) \ge \mu$.
+  \item \textit{Cas 2 :} chaque sommet de $P$ est traité d'au moins un côté. Soit $x$ le dernier
+  sommet de $P$ traité par la recherche avant et $y$ son successeur (traité par la recherche arrière).
+  Le lien $(x,y)$ a été relâché des deux côtés ; au second relâchement, les deux distances étaient
+  exactes, donc $\mu \le d(s,x) + w(x,y) + d(y,t) = L$.
+\end{itemize}
+Dans les deux cas $\mu \le L$ : à l'arrêt, $\mu = d(s,t)$.
+
+\subsection{Complexité}
+Le pire cas est celui de Dijkstra : $O((n+m)\log n)$ en temps et $O(n+m)$ en mémoire. \textbf{Intuition
+du gain :} dans un réseau « plat », Dijkstra explore un disque de rayon $r = d(s,t)$, de surface
+$\pi r^2$ ; le bidirectionnel explore deux disques de rayon $r/2$, soit $\pi r^2/2$, donc environ
+\textbf{deux fois moins} de sommets. Plus généralement, si la zone explorée grandit comme $r^k$, le
+rapport vaut $2^{1-k}$. Ce gain ne demande \textbf{aucune coordonnée}.
+
+% =====================================================================
+% CHAPITRE 5
+% =====================================================================
+\vspace{1.2cm}
+{\let\clearpage\relax \chapter{Expérimentation et analyse}}
+
+\section{Protocole}
+\begin{itemize}
+  \item Pour chaque taille $n$ et chaque métrique, on tire \textbf{100 requêtes} $(s,t)$ au hasard
+  (graine fixée) ; les trois algorithmes résolvent les mêmes requêtes.
+  \item On mesure en moyenne le \textbf{nombre de sommets traités}, le \textbf{temps par requête}
+  et la \textbf{taille maximale du tas} (indicateur de mémoire).
+  \item À chaque requête, on vérifie que A* et le bidirectionnel donnent la même distance que
+  Dijkstra. Les tests automatiques comparent aussi les trois algorithmes à Bellman-Ford~\cite{cormen}
+  et vérifient chaque chemin renvoyé. Tous les tests passent.
+  \item Machine : processeur 2 cœurs, Python 3.13 ; l'ensemble des mesures prend moins d'une minute.
+\end{itemize}
+
+\section{Démonstration sur le réseau Euro-Med}
+Pour la requête Tunis $\to$ Stockholm (latence), les trois algorithmes trouvent le même chemin de
+\textbf{18,63~ms} : Tunis $\to$ Marseille $\to$ Milan $\to$ Zurich $\to$ Francfort $\to$ Hambourg
+$\to$ Copenhague $\to$ Stockholm (figure~\ref{fig:demo}). Dijkstra traite 33 routeurs sur 34, A* 24
+et le bidirectionnel 23. A* ne visite ni la péninsule ibérique ni les Balkans, qui s'éloignent de Stockholm.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{../resultats/demo_Tunis_Stockholm_latence.png}
+\caption{Routeurs traités (orange) et chemin trouvé (bleu) pour Tunis $\to$ Stockholm.}
+\label{fig:demo}
+\end{figure}
+
+\section{Résultats sur les réseaux synthétiques}
+
+\begin{table}[H]
+\centering
+\caption{Résultats pour $n = 16\,000$ routeurs et $m = 33\,452$ liens, moyenne sur 100 requêtes
+(entre parenthèses : gain par rapport à Dijkstra).}
+\label{tab:resultats}
+\small
+\begin{tabular}{llrrr}
+\toprule
+\textbf{Métrique} & \textbf{Algorithme} & \textbf{Sommets traités} & \textbf{Temps (ms)} & \textbf{Taille max du tas} \\
+\midrule
+Latence & Dijkstra       & 7\,916            & 21,8            & 230 \\
+Latence & A*             & 3\,025 (÷ 2,6)    & 12,4 (÷ 1,8)    & 224 \\
+Latence & Bidirectionnel & 5\,172 (÷ 1,5)    & 17,3 (÷ 1,3)    & 290 \\
+\midrule
+OSPF    & Dijkstra       & 8\,034            & 34,9            & 2\,028 \\
+OSPF    & A* ($h = 0$)   & 8\,034 (÷ 1)      & 38,1            & 2\,028 \\
+OSPF    & Bidirectionnel & 2\,530 (÷ 3,2)    & 10,9 (÷ 3,2)    & 1\,224 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\linewidth]{../resultats/fig1_explores_latence.png}\hfill
+\includegraphics[width=0.42\linewidth]{../resultats/fig3_memoire_latence.png}
+\caption{Métrique latence : sommets traités (à gauche) et taille maximale du tas (à droite), en
+fonction de $n$ (échelles logarithmiques).}
+\label{fig:explores}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\linewidth]{../resultats/fig2_temps_latence.png}\hfill
+\includegraphics[width=0.42\linewidth]{../resultats/fig4_temps_ospf.png}
+\caption{Temps par requête avec la latence (à gauche) et le coût OSPF (à droite). En pointillés :
+la courbe théorique $n \log n$.}
+\label{fig:temps}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.4\linewidth]{../resultats/fig5_gain_latence_vs_ospf.png}
+\caption{Rapport entre les sommets traités par chaque méthode et par Dijkstra, pour les deux métriques.}
+\label{fig:gain}
+\end{figure}
+
+\section{Interprétation et comparaison avec la théorie}
+\textbf{Dijkstra suit bien la théorie.} Il traite environ $n/2$ sommets (7\,916 pour $n = 16\,000$),
+comme prévu. Sur la figure~\ref{fig:temps}, son temps suit la courbe $n \log n$ ; en échelle log-log, la
+pente entre $n = 250$ et $n = 16\,000$ vaut environ 1,15, un peu plus que 1 à cause du facteur $\log n$.
+
+\textbf{A* est le meilleur avec la latence.} Il traite 2,6 fois moins de sommets que Dijkstra, et le gain
+augmente avec $n$ (figure~\ref{fig:gain}). Le gain en temps est plus faible (÷~1,8), car chaque calcul de
+$h$ utilise des fonctions trigonométriques. L'heuristique n'est pas parfaite : la fibre fait des détours
+(facteur 1,1 à 1,6), donc $h$ sous-estime la vraie latence.
+
+\textbf{Avec le coût OSPF, A* n'apporte rien.} Avec $h = 0$, il traite exactement les mêmes sommets que
+Dijkstra (rapport 1 sur la figure~\ref{fig:gain}) et il est même un peu plus lent (un appel de fonction en
+plus). Sans information géographique, A* n'a rien pour se guider : c'est le résultat attendu.
+
+\textbf{Le bidirectionnel marche avec les deux métriques.} Avec la latence, il traite 0,65 fois les sommets
+de Dijkstra, un peu moins bien que le 0,5 de l'intuition des deux disques, car les deux recherches se
+recouvrent avant l'arrêt. Avec le coût OSPF, le gain est bien plus fort (÷~3,2). Une explication possible :
+les liens rapides (coût 1 ou 4) forment une sorte d'« autoroute », et la zone explorée grandit plus vite
+qu'un disque ; d'après le rapport $2^{1-k}$, le gain augmente alors.
+
+\textbf{Mémoire.} En pratique, le tas est bien plus petit que la borne $O(m)$ : il ne contient que la
+« frontière » de la zone explorée. Avec la latence, cette zone est un disque et sa frontière un cercle,
+dont la taille grandit comme $\sqrt{n}$. Les mesures le confirment : quand $n$ est multiplié par 64, la
+taille du tas de Dijkstra passe de 27 à 230, soit environ $\times 8 = \sqrt{64}$. Avec le coût OSPF, le tas
+est près de 10 fois plus gros : les coûts entiers créent beaucoup d'égalités.
+
+\textbf{Pourquoi les routeurs OSPF utilisent Dijkstra.} A* gagne pour une requête vers \emph{une seule}
+cible. Un routeur OSPF doit au contraire calculer la route vers \emph{toutes} les destinations pour
+remplir sa table de routage : il lance Dijkstra jusqu'au bout et obtient d'un coup l'arbre des plus
+courts chemins. A* ne peut pas le faire, car son heuristique dépend de la cible ; de plus, les coûts OSPF
+ne sont pas liés à la géographie.
+
+% =====================================================================
+% CONCLUSION
+% =====================================================================
+\vspace{0.8cm}
+{\let\clearpage\relax \chapter*{Conclusion générale}}
+\addcontentsline{toc}{chapter}{Conclusion générale}
+\markboth{CONCLUSION GÉNÉRALE}{}
+
+Ce mini-projet a appliqué le calcul d'itinéraires au routage dans un réseau IP. Les trois algorithmes
+implémentés donnent toujours le même plus court chemin ; ils diffèrent seulement par le travail fait.
+Mes recommandations sont les suivantes :
+\begin{itemize}
+  \item \textbf{Dijkstra} : pour calculer les routes d'une source vers \textbf{toutes} les destinations
+  (cas d'un routeur OSPF), ou pour un petit réseau. C'est le plus simple, et il est toujours correct
+  avec des poids positifs.
+  \item \textbf{A*} : pour une requête \textbf{point à point} avec une \textbf{bonne heuristique}. Avec la
+  latence et les positions GPS, l'heuristique « vitesse de la lumière » est admissible et divise le
+  nombre de sommets traités par 2,6. Exemple : choisir la route de plus faible latence pour un appel vidéo.
+  \item \textbf{Dijkstra bidirectionnel} : pour une requête point à point \textbf{sans heuristique}, par
+  exemple avec le coût OSPF. Il ne demande aucune coordonnée et divise ici le travail par 3,2.
+\end{itemize}
+Comme prolongement, il serait intéressant de combiner les deux idées (A* bidirectionnel) ou d'utiliser
+des points de repère (heuristique ALT~\cite{alt}), qui donnent une heuristique admissible même avec le
+coût OSPF.
+
+\paragraph{Déclaration d'usage de l'IA.} Conformément aux consignes, je déclare avoir utilisé
+l'assistant Claude (Anthropic) pour me documenter, organiser le code et rédiger ce rapport. J'ai relu,
+exécuté et testé tout le code, et je suis capable d'en expliquer chaque partie.
+
+% =====================================================================
+% RÉFÉRENCES
+% =====================================================================
+\renewcommand{\bibname}{Références}
+{\let\clearpage\relax
+\begin{thebibliography}{9}
+\addcontentsline{toc}{chapter}{Références}
+\markboth{RÉFÉRENCES}{}
+\bibitem{cormen} T.~H. Cormen, C.~E. Leiserson, R.~L. Rivest et C. Stein, \textit{Introduction to
+Algorithms}, 3\textsuperscript{e} éd., Cambridge, MIT Press, 2009.
+\bibitem{astar} P.~E. Hart, N.~J. Nilsson et B. Raphael, « A Formal Basis for the Heuristic
+Determination of Minimum Cost Paths », \textit{IEEE Transactions on Systems Science and Cybernetics},
+vol.~4, n\textsuperscript{o}~2, pp.~100--107, 1968.
+\bibitem{pohl} I. Pohl, « Bi-directional Search », \textit{Machine Intelligence}, vol.~6, pp.~127--140, 1971.
+\bibitem{ospf} J. Moy, \textit{OSPF Version 2}, RFC 2328, IETF, 1998.
+\bibitem{alt} A.~V. Goldberg et C. Harrelson, « Computing the Shortest Path: A* Search Meets Graph
+Theory », \textit{Proceedings of the 16th ACM-SIAM Symposium on Discrete Algorithms (SODA)}, pp.~156--165, 2005.
+\bibitem{geant} GÉANT, \textit{The GÉANT Network}, https://network.geant.org, consulté en décembre 2026.
+\end{thebibliography}}
+
+\end{document}
